@@ -4,7 +4,21 @@
 
 Sakura 是可以自己架設的 Discord 與 QQ 聊天助理。你可以在 Discord 私訊告訴她「我喜歡抹茶」，配對自己的 QQ 後，從 QQ 私訊查到同一筆偏好。群組對話只使用該使用者在該房間的短期紀錄。
 
-## 先試一遍，不用付費
+![Sakura AI 本機控制面板](docs/panel.webp)
+
+## Windows 快速安裝
+
+1. 到 [GitHub Releases](https://github.com/sunsakura66-lang/-sakura-ai/releases) 下載 Windows 10 或 11 x64 版安裝程式與 `SHA256SUMS.txt`。在下載目錄開啟 PowerShell，執行 `Get-FileHash .\Sakura-AI-Setup-0.2.0.exe -Algorithm SHA256`，核對雜湊值。此版本未做程式碼簽章。
+2. 執行安裝程式。已包含 Python，僅安裝在目前使用者帳戶。從開始功能表啟動 Sakura AI，保留主控台視窗，控制面板會在預設瀏覽器開啟。
+3. 直接選「離線體驗」即可試用記憶配對。要連線請按「開始設定」，填入 API 金鑰、平台權杖和允許的使用者 ID。Discord 與 QQ 可單獨使用，設定方式見下文。
+4. 儲存後按「檢查連線」。這只會查詢文字模型是否可見、Discord 機器人身分與 OneBot 登入資訊，不產生對話。啟動機器人後，私訊 `!help` 確認是否收到回覆。
+5. 點右上角電源鍵或在主控台按 Ctrl+C 結束。只關閉網頁仍會繼續運行。控制面板只在本機開啟，啟動網址含私人權杖，請勿分享。
+
+安裝版的金鑰、設定和筆記位於 `%LOCALAPPDATA%\SakuraAI\workspace`，檔案未加密，移除程式會保留資料。請妥善保護，升級前請先備份。若要改用原始碼執行，可依下方步驟操作。
+
+[實測指南](docs/field-test.md) · [回報問題或分享體驗](https://github.com/sunsakura66-lang/-sakura-ai/issues/new/choose)
+
+## 原始碼離線體驗
 
 Windows 安裝 [Python 3.11 或更新版本](https://www.python.org/downloads/windows/) 後，解壓縮專案，在有 `pyproject.toml` 的資料夾開啟 PowerShell。建議用 Python 3.12。
 
@@ -14,14 +28,16 @@ py -3 -m sakura --demo
 
 這段示範會在本機依序模擬儲存、配對、群組查詢和解除配對。看到「這次模型可讀的筆記：無」表示群組沒有拿到私訊中的抹茶偏好。結束後不留資料。
 
-## 第一次安裝
+## 從原始碼安裝
 
 ```powershell
 py -3 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install .
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
-notepad .env
+.\.venv\Scripts\python.exe -m sakura --panel
 ```
+
+可直接使用圖形介面操作，或依下文手動編輯原始碼目錄下的 `.env`。系統環境變數優先且在面板中唯讀。
 
 把 [OpenAI API 金鑰](https://platform.openai.com/api-keys) 填在 `OPENAI_API_KEY`。一般對話會使用另計費的 API，請先確認用量與費用。只在自己的電腦填金鑰，請勿貼進公開討論、截圖或 Git。可先設定其中一個平台，另一個平台留空。
 
@@ -39,7 +55,9 @@ notepad .env
 
 兩邊的 ID 清單都以英文逗號分隔。群組或頻道清單留空就只收私訊。群組內仍須符合使用者清單。
 
-## 啟動與配對
+## 手動啟動與配對
+
+如果已用面板啟動機器人，請直接跳到下方配對步驟，勿重複啟動。
 
 ```powershell
 .\.venv\Scripts\python.exe -m sakura --check
@@ -59,6 +77,8 @@ notepad .env
 | 指令或設定 | 用途 |
 | --- | --- |
 | 私訊直接輸入，群聊輸入 `!s 晚安` | 每次最多 2,000 字。每位使用者每個房間分開保留最近四輪文字，閒置 30 分鐘後失效 |
+| `!status` | 在私訊查看配對狀態、筆記數量及功能開關 |
+| `!forget 1` | 只刪除自己的第一筆筆記，其他筆記會重新編號 |
 | `!clear` | 清除自己在這裡的短期對話 |
 | `!remember 內容`、`!memory`、`!forget` | 只在私訊使用。每個帳號五筆，每筆 150 字。刪除筆記時會清除雙方的私訊短期對話 |
 | `SAKURA_PERSONA` | 填入一行自訂個性描述，例如「用繁體中文陪我練日語，每次只出一道題」 |

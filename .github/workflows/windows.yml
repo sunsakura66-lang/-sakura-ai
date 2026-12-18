@@ -1,0 +1,104 @@
+name: Windows installer
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Install build tools and run the test suite
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          python -m pip install . pyinstaller==6.21.0 ruff
+          python -m pip check
+          ruff check sakura tests packaging
+          python -m unittest discover -s tests -v
+      - name: Build per-user installer
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          choco install innosetup --version=6.7.1 -y --no-progress
+          ./packaging/build.ps1
+      - name: Install, exercise the offline panel and uninstall
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $app = "$env:LOCALAPPDATA\Programs\SakuraAI"
+          $workspace = "$env:LOCALAPPDATA\SakuraAI\workspace"
+          $flags = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-')
+          $installer = (Get-Item dist/Sakura-AI-Setup-0.2.0.exe).FullName
+          $setup = Start-Process $installer -ArgumentList $flags -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw "Installer failed: $($setup.ExitCode)" }
+          python packaging/smoke.py "$app\SakuraAI.exe"
+          'preserve' | Set-Content "$workspace\probe.txt"
+          $un = Start-Process "$app\unins000.exe" -ArgumentList $flags -Wait -PassThru
+          if ($un.ExitCode -ne 0 -or (Test-Path "$app\SakuraAI.exe")) { throw 'Uninstall failed' }
+          if ((Get-Content "$workspace\probe.txt") -ne 'preserve') { throw 'Workspace was modified' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: sakura-windows-x64
+          if-no-files-found: error
+          compression-level: 0
+          path: |
+            dist/Sakura-AI-Setup-0.2.0.exe
+            dist/SHA256SUMS.txt
+
+  release:
+    needs: build
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      contains(github.event.head_commit.message, '[release 0.2.0]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency: sakura-release-0.2.0
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: sakura-windows-x64
+          path: dist
+      - name: Verify release inputs
+        run: |
+          set -euo pipefail
+          jq -e '.head_commit.message | contains("[release 0.2.0]")' "$GITHUB_EVENT_PATH" >/dev/null
+          test -s RELEASE.md
+          grep -Fx 'version = "0.2.0"' pyproject.toml
+          cd dist
+          tr -d '\r' < SHA256SUMS.txt | sha256sum -c -
+      - name: Create v0.2.0 only if the tag is unused
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          refs="$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v0.2.0")"
+          if jq -e 'any(.[]; .ref == "refs/tags/v0.2.0")' <<< "$refs" >/dev/null; then
+            echo 'v0.2.0 already exists. Nothing was changed.'
+            exit 1
+          fi
+          gh release create v0.2.0 dist/Sakura-AI-Setup-0.2.0.exe dist/SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --notes-file RELEASE.md --title "Sakura AI v0.2.0"
+          gh release view v0.2.0 --json url,isDraft,assets | jq -e '
+            select(.isDraft == false) |
+            select([.assets[].name] | sort == ["SHA256SUMS.txt", "Sakura-AI-Setup-0.2.0.exe"]) |
+            .url'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v0.2.0" --jq .object.sha)" = "$GITHUB_SHA"

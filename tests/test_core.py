@@ -81,6 +81,71 @@ class EngineTests(unittest.IsolatedAsyncioTestCase):
         await self.say("!forget")
         self.assertEqual(self.db.notes("discord:1"), [("qq:1", "yours")])
 
+    async def test_numbered_forget_never_indexes_shared_notes(self):
+        await self.pair()
+        await self.say("!remember shared", "qq")
+        await self.say("!remember first")
+        await self.say("!remember second")
+        await self.say("!remember other", "qq")
+        self.assertEqual(
+            (await self.say("!memory")).text,
+            "我 1 · first\n我 2 · second\n配對 · shared\n配對 · other",
+        )
+        for arg in ("0", "-1", "3", "1 extra", "x", "9" * 5000):
+            await self.say("!forget " + arg)
+        self.assertEqual(len(self.db.notes("discord:1")), 4)
+        await self.say("!forget 1", room="8")
+        self.assertEqual(len(self.db.notes("discord:1")), 4)
+        await self.say("hello")
+        await self.say("hello", "qq")
+        await self.say("!forget 1")
+        self.assertFalse(self.bot.history)
+        self.assertEqual(
+            (await self.say("!memory")).text, "我 1 · second\n配對 · shared\n配對 · other"
+        )
+
+    async def test_status_does_not_share_note_contents_or_call_model(self):
+        await self.say("!remember my private note")
+        self.assertIn("未配對", (await self.say("!status")).text)
+        await self.pair()
+        status = (await self.say("!status")).text
+        self.assertIn("已配對", status)
+        self.assertIn("1/5", status)
+        self.assertNotIn("my private note", status)
+        self.assertNotIn("qq:1", status)
+        self.assertNotIn("1/5", (await self.say("!status", room="8")).text)
+        self.api.ask.assert_not_awaited()
+
+    async def test_code_exposed_in_group_or_chat_is_never_shared_with_model(self):
+        for room in ("8", None):
+            code = await self.code()
+            reply = await self.say("!s " + code, room=room)
+            self.assertNotIn(code, reply.text)
+            self.assertIn("作廢", reply.text)
+            self.assertIn("無效", (await self.say("!link " + code, "qq")).text)
+        self.api.ask.assert_not_awaited()
+
+    async def test_request_callback_counts_attempts_once(self):
+        requests = []
+        self.bot = Sakura(
+            self.cfg, self.db, self.api, clock=lambda: self.time, on_request=requests.append
+        )
+        await self.say("!status")
+        await self.say("!voice disabled")
+        await self.say("!s hello", room="8")
+        await self.say("too soon")
+        await self.say("hi", "qq")
+        self.assertEqual(requests, ["discord", "qq"])
+        self.assertEqual(self.api.ask.await_count, len(requests))
+
+    async def test_removed_account_notes_not_shared_after_allowlist_change(self):
+        await self.pair()
+        await self.say("!remember secret", "qq")
+        self.bot = Sakura(Settings(discord_users={"1"}, qq_users={"2"}), self.db, self.api)
+        self.assertNotIn("secret", (await self.say("!memory")).text)
+        await self.say("hello")
+        self.api.ask.assert_awaited_with("hello", [], [], None, False)
+
     async def test_private_request_revoked_in_flight(self):
         await self.pair()
         started = asyncio.Event()

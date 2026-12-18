@@ -16,12 +16,14 @@ HELP = """🌸 Sakura
 !clear · 清除此處的短期對話
 以下限私訊：
 !remember 內容 · 存一筆私人筆記
-!memory · 列出筆記
-!forget · 刪除本帳號的筆記
+!status · 查看配對狀態、筆記數量及功能
+!memory · 列出筆記與編號
+!forget 2 · 刪除自己目前的第 2 筆，其他筆記會重新編號
+!forget · 刪除自己全部的筆記
 !link 或 !link 配對碼 · 跨平台共用筆記
 !unlink · 停止共用，保留各自筆記
 一般聊天、圖片和語音請求會傳給 OpenAI。"""
-PRIVATE = {"!remember", "!memory", "!forget", "!link", "!unlink"}
+PRIVATE = {"!remember", "!memory", "!forget", "!link", "!unlink", "!status"}
 
 
 @dataclass(frozen=True)
@@ -44,11 +46,19 @@ class Reply:
 
 
 class Sakura:
-    def __init__(self, settings: Settings, memory: Memory, provider, clock=time.monotonic):
+    def __init__(
+        self,
+        settings: Settings,
+        memory: Memory,
+        provider,
+        clock=time.monotonic,
+        on_request=None,
+    ):
         self.cfg = settings
         self.memory = memory
         self.provider = provider
         self.clock = clock
+        self.on_request = on_request
         self.history = {}
         self.cooldown = {}
         self.busy = set()
@@ -69,25 +79,50 @@ class Sakura:
             # Invalidate outstanding private requests after a deletion or unlink.
             self.generation[owner] = self.generation.get(owner, 0) + 1
 
+    def visible_notes(self, owner):
+        """An account removed from the allowlist stops sharing its stored notes."""
+        other = self.memory.partner(owner)
+        if other:
+            platform, _, user = other.partition(":")
+            if not self.allowed(Message(platform, user, None, "")):
+                return self.memory.notes(owner, include_partner=False)
+        return self.memory.notes(owner)
+
     def private(self, owner, command, arg):
         db = self.memory
         if command == "!remember":
             return db.remember(owner, arg)
+        if command == "!status":
+            count = len(db.notes(owner, include_partner=False))
+            pairing = "已配對" if db.partner(owner) else "未配對"
+            images = "開啟" if self.cfg.images else "關閉"
+            speech = "開啟" if self.cfg.speech else "關閉"
+            return f"🌸 Sakura · {pairing}\n我的筆記 {count}/5\n圖片理解 {images} · AI 語音 {speech}"
         if command == "!memory":
-            items = [
-                ("我" if who == owner else "配對") + " · " + note
-                for who, note in db.notes(owner)
-            ]
+            items, shared = [], []
+            for who, note in self.visible_notes(owner):
+                line = " ".join(note.splitlines())
+                if who == owner:
+                    items.append(f"我 {len(items) + 1} · {line}")
+                else:
+                    shared.append(f"配對 · {line}")
+            items.extend(shared)
             return "\n".join(items) or "目前沒有筆記。"
         if command == "!link":
             return db.link(owner, arg)
-        if arg:
+        if command == "!forget":
+            if arg and arg not in {"1", "2", "3", "4", "5"}:
+                return "請用 !memory 查看自己的筆記編號，再輸入 !forget 編號。"
+            if not db.forget(owner, int(arg) if arg else None):
+                return "找不到這筆自己的筆記。請用 !memory 查看目前的編號。"
+        elif arg:
             return "請單獨輸入指令。"
         other = db.partner(owner)
         self.reset_private(owner)
         self.reset_private(other)
         if command == "!forget":
-            db.forget(owner)
+            if arg:
+                return f"已刪除自己的第 {arg} 筆並清除私訊短期對話。請用 !memory 查看新編號。"
             return "已清除本帳號的筆記和雙方私訊短期對話。"
         db.unlink(owner)
         return "已停止配對並清除雙方私訊短期對話。各自的筆記仍保留。"
@@ -103,6 +138,8 @@ class Sakura:
         key = owner, m.room
         now = self.clock()
         self.history = {k: v for k, v in self.history.items() if v[0] > now}
+        if (m.room is not None or cmd != "!link") and self.memory.revoke_exposed_code(text):
+            return Reply("偵測到配對碼，已作廢。請在私訊中用 !link 重新取得。")
         if cmd == "!help":
             return Reply(HELP)
         if cmd in PRIVATE:
@@ -135,10 +172,12 @@ class Sakura:
         self.cooldown[owner] = now + 3
         revision = self.generation.get(owner, 0)
         try:
-            notes = [note for _, note in self.memory.notes(owner)] if m.room is None else []
+            notes = [note for _, note in self.visible_notes(owner)] if m.room is None else []
             history = self.history.get(key, (0, []))[1]
             prompt = text or "請描述這張圖片。"
             async with asyncio.timeout(75):
+                if self.on_request:
+                    self.on_request(m.platform)
                 result = await self.provider.ask(prompt, history, notes, m.image_url, voice)
             if m.room is None and revision != self.generation.get(owner, 0):
                 return None

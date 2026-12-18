@@ -4,18 +4,21 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sakura-chat-bridge"
-version = "0.1.0"
+version = "0.2.0"
 description = "A Discord and OneBot 11 companion with opt-in cross-platform memory"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
-dependencies = ["aiohttp>=3.12,<4", "discord.py>=2.6,<3", "python-dotenv>=1.1,<2"]
+dependencies = ["aiohttp>=3.12,<4", "discord.py>=2.6,<3", "python-dotenv>=1.2.2,<2"]
 
 [project.scripts]
 sakura = "sakura.__main__:main"
 
 [tool.setuptools]
-packages = ["sakura"]
+packages = ["sakura", "sakura.web"]
+
+[tool.setuptools.package-data]
+"sakura.web" = ["*.css", "*.js", "*.html", "*.png"]
 
 [tool.ruff]
 line-length = 96

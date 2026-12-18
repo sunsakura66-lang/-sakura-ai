@@ -1,0 +1,54 @@
+name: Bug report · 錯誤回報
+description: Share a reproducible problem using fictional data. 請用虛構資料重現問題。
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This report is public.** For a privacy leak or vulnerability, use the private process in SECURITY.md.
+        **這份回報會公開。** 若涉及私訊外洩或漏洞，請按 SECURITY.md 私下通報。
+  - type: dropdown
+    id: mode
+    attributes:
+      label: How did you test? · 測試方式
+      options:
+        - Offline demo · 離線示範
+        - Simulated service · 模擬服務
+        - Local panel or installer · 本機面板或安裝程式
+        - Live Discord · 實際 Discord 連線
+        - Live QQ · 實際 QQ 連線
+        - Live cross-platform pairing · 實際跨平台配對
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Version and environment · 版本與環境
+      description: Include Sakura version, OS, installer or Python version, and bridge version if relevant. 填寫版本、作業系統與安裝方式。
+      placeholder: Sakura vX.Y.Z / Windows 11 / installer
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Minimal steps · 最短重現步驟
+      description: Use aliases and dummy messages only. 只用代稱和虛構訊息。
+      placeholder: |
+        1. Start Sakura with only Discord enabled.
+        2. Send !help in an allowed DM.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and observed behavior · 預期與實際結果
+      description: Describe what the recipient saw. Include frequency or an error category if known. 說明接收端看到的結果與發生頻率。
+    validations:
+      required: true
+  - type: checkboxes
+    id: redaction
+    attributes:
+      label: Privacy · 隱私
+      options:
+        - label: I removed credentials, links, IDs, pairing codes, private content and raw logs. 已移除憑證、連結、識別碼、配對碼、私人內容與原始紀錄。
+          required: true

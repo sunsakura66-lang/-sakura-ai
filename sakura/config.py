@@ -1,15 +1,22 @@
 """Read an explicit working-directory .env without exposing secrets in repr."""
 
 import os
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from urllib.parse import urlsplit
 
 DEFAULT_PERSONA = (
     "You are Sakura, a warm and curious AI companion. Match the user's language, "
     "prefer Traditional Chinese when unsure, and keep replies concise. "
     "Use playful expressions such as 喵 sparingly. Admit uncertainty."
 )
+
+
+def validate_onebot_url(url: str) -> None:
+    # Accept a single canonical loopback destination parser across all clients.
+    match = re.fullmatch(r"ws://(?:127\.0\.0\.1|\[::1\]):([0-9]{1,5})/?", url)
+    if not match or not 1 <= int(match.group(1)) <= 65535:
+        raise ValueError("Use a local OneBot URL such as ws://127.0.0.1:3001/")
 
 
 @dataclass(frozen=True)
@@ -73,22 +80,15 @@ class Settings:
         )
         if not cfg.key:
             raise ValueError("Missing OPENAI_API_KEY")
+        for token in (cfg.key, cfg.discord_token, cfg.onebot_token):
+            if token and (not token.isascii() or not token.isprintable() or " " in token):
+                raise ValueError("Keys and tokens must use visible ASCII without spaces")
         if not (cfg.discord_token or cfg.onebot_url):
             raise ValueError("Configure DISCORD_TOKEN or ONEBOT_URL")
         if cfg.discord_token and not cfg.discord_users:
             raise ValueError("Set DISCORD_USER_IDS to restrict access")
         if cfg.onebot_url or cfg.onebot_token:
-            u = urlsplit(cfg.onebot_url)
-            if (
-                u.scheme != "ws"
-                or u.hostname not in {"127.0.0.1", "::1"}
-                or not u.port
-                or u.username is not None
-                or u.query
-                or u.fragment
-                or u.path not in {"", "/"}
-            ):
-                raise ValueError("Use a local OneBot URL such as ws://127.0.0.1:3001/")
+            validate_onebot_url(cfg.onebot_url)
             if not cfg.onebot_token or not cfg.qq_users:
                 raise ValueError("Set ONEBOT_TOKEN and QQ_USER_IDS")
         return cfg

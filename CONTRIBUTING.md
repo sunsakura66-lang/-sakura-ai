@@ -1,29 +1,38 @@
-# Contributing to Sakura AI
+# Contributing to Sakura AI · 參與 Sakura AI
 
-Start with a small reproducible case. Use invented IDs and messages. Redact credentials, private URLs, screenshots and database files. Read [SECURITY.md](SECURITY.md) for sensitive issues.
+Help us test a workflow, fix an unclear instruction or submit a small patch. Reports in English and Traditional Chinese are welcome.
 
-## Local checks
+歡迎用繁體中文或英文回報。第一次使用卡住的步驟、成功配對的環境，以及能穩定重現的錯誤，都能幫助下一位使用者。
 
-Use Python 3.11 or newer and a virtual environment.
+## Give feedback · 提供回饋
+
+- Start with the [offline demo and field tests](docs/field-test.md). One platform is enough. Skip anything you cannot test.
+- Open **Issues → New issue**. Choose **User feedback** to describe an experience or suggest a change. Choose **Bug report** for a reproducible failure.
+- Please keep all reports public-safe. For privacy leaks or security concerns, follow [SECURITY.md](SECURITY.md).
+
+先試[離線示範或單一平台測試](docs/field-test.md)。在 Issues 選擇使用回饋或錯誤回報，寫明版本、步驟及結果。請用虛構內容，並註明哪些步驟尚未測試。資安或隱私問題請先看[安全指南](SECURITY.md)。
+
+## Run the local checks · 本機檢查
+
+Use Python 3.11 or newer from the repository root. Create and activate a virtual environment using the [English](README.md) or [繁體中文](README.zh-TW.md) guide. On Windows you can run the commands below with `.venv\Scripts\python.exe` in place of `python`.
+
+請在專案根目錄使用虛擬環境。以下檢查不需要真實帳號或 API 金鑰。
 
 ```sh
 python -m pip install -e . ruff
-ruff check sakura tests
-ruff format --check sakura tests
+python -m ruff check sakura tests
+python -m ruff format --check sakura tests
 python -m unittest discover -s tests -v
 python -m sakura --demo
 ```
 
-Keep wire formats in the adapters. The core decides who can use the model and which notes it may receive. Add a regression test when changing pairing, identity boundaries or model payloads. Document new settings in both guides and leave paid optional features off by default.
+## Submit a patch · 提交修改
 
-## Optional manual smoke test
+1. Create a branch from the latest `main`. Keep one user-visible change per pull request.
+2. For a bug, add a test that fails before the fix. Use synthetic events and local test servers. Check that private notes stay out of groups.
+3. Update both guides when settings or commands change. Keep paid options off by default.
+4. Inspect the staged diff. Describe what you tested, which features were simulated and what remains unverified.
 
-Use a private test room and a test account on each configured platform. A live chat consumes paid API usage. Do not include real messages, IDs or secrets in a test report.
+每次提交聚焦一項改動。修正錯誤時附上能重現問題的測試。變更指令或設定時，同步更新中英文指南。送出前檢查差異，確認沒有個資或憑證。
 
-1. Verify that an unlisted sender is ignored and an allowed sender receives help.
-2. Send plain text in a group, then a prefixed message. Only the latter should get a reply.
-3. Pair two accounts, verify a fictional note from the other DM, then unlink. Repeat after a restart.
-4. With media enabled, send one small test image and request one short spoken reply. Verify the transcript and attachment on both platforms.
-5. Remove test notes on both accounts. Report OS, Python and adapter versions and indicate which steps were simulated.
-
-By contributing, you agree that your contributions are available under the MIT license.
+Contributions are shared under the [MIT license](LICENSE). 提交的內容採用 [MIT 授權](LICENSE)。

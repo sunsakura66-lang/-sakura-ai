@@ -1,0 +1,48 @@
+name: User feedback · 使用回饋
+description: Tell us what worked or where you got stuck. 分享體驗、建議或測試結果。
+title: "[Feedback] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write in English or 繁體中文. This report is public. For security concerns, follow SECURITY.md.
+        歡迎分享部分測試結果。只需描述你親自試過的步驟。若涉及個資外洩，請按 SECURITY.md 私下通報。
+  - type: input
+    id: setup
+    attributes:
+      label: Sakura version and setup · 版本與使用環境
+      placeholder: vX.Y.Z / Windows installer / Discord DM
+    validations:
+      required: true
+  - type: dropdown
+    id: context
+    attributes:
+      label: Which context applies? · 情境
+      options:
+        - Idea or documentation · 建議或文件
+        - Offline demo or simulation · 離線示範或模擬
+        - Installation or panel · 安裝或面板
+        - Live Discord · 實際 Discord 連線
+        - Live QQ · 實際 QQ 連線
+        - Live Discord and QQ · 兩個平台均實際連線
+    validations:
+      required: true
+  - type: textarea
+    id: experience
+    attributes:
+      label: Your goal and experience · 目標與體驗
+      description: What did you try? What helped, surprised or blocked you? 哪一步順利、困惑或卡住了？
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Optional test summary or suggestion · 測試摘要或建議，可略過
+      description: For field tests, include case IDs from docs/field-test.md and observed results. Include any skipped steps. 可填寫測試編號、結果及未測項目。
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy · 隱私
+      options:
+        - label: I omitted credentials, links, IDs, pairing codes, private content and raw logs. 已移除憑證、連結、識別碼、配對碼、私人內容與原始紀錄。
+          required: true

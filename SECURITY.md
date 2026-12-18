@@ -1,9 +1,21 @@
-# Security and data handling
+# Security and data handling · 安全與資料處理
 
-For private reports use GitHub's **Report a vulnerability** option if enabled. Otherwise ask the maintainer for a private reporting channel in an issue without including details of the flaw, credentials or user data.
+## Report privately · 私下通報
 
-- Use a dedicated Discord bot account and a trusted, loopback-only OneBot service. The bridge is trusted to report identities accurately. Never expose its port to the internet.
-- Keep secrets in the process environment or a local, access-restricted .env file. Protect the SQLite file, journal and backups. If credentials leak, revoke and rotate them before cleaning repository history.
-- Pair only accounts you control. Anyone who obtains an unused code and has access on the other platform can link to your notes. Issue another code or use !unlink to invalidate your pending code.
-- Long-term notes are plain text. Unlinking cannot revoke information already seen by a peer, a chat service or a model provider. A model response can be wrong. Treat messages and generated text as untrusted input.
-- Keep images and speech disabled until you need them. Restrict user IDs and check API spending. Limit deployment to trusted communities. Do not use the service to store sensitive records.
+If notes reach an unintended recipient, stop the bot. Keep a minimal local record of the version, affected feature and steps using fictional data. Use **Security → Report a vulnerability** on GitHub if available. Otherwise open an issue asking only for a private reporting channel. Leave technical details and personal data out of public reports.
+
+若私人筆記傳給錯誤對象，請先停止機器人。記下版本和能用虛構資料重現的步驟。若 GitHub 有「Report a vulnerability」功能，請用它私下通報。若沒有，請只在 Issue 詢問私人聯絡方式。勿公開漏洞細節、聊天內容、設定檔或畫面截圖。
+
+## Protect the installation · 保護本機資料
+
+| Area | What to protect |
+| --- | --- |
+| Credentials · 憑證 | Restrict access to the working directory and its `.env`. Windows installer users should protect `%LOCALAPPDATA%\SakuraAI\workspace`. 金鑰外洩時請立即撤銷、換新，再清理外洩副本。 |
+| Control panel · 控制面板 | Keep the local panel on loopback. Treat its launch URL and session token as secrets. 勿分享啟動網址、瀏覽器畫面或開放對外存取。 |
+| Platforms · 平台 | Use a dedicated Discord bot with minimal permissions. Trust only a local OneBot service that reports identities accurately. 僅允許指定帳號及房間，並限制 OneBot 只在本機監聽。 |
+| Pairing · 配對 | Pair accounts you control. A code grants access to existing and future notes. If exposed, send `!unlink` in a DM to revoke your pending code or stop sharing. 配對碼僅限私訊，勿轉交他人。 |
+| Storage · 儲存 | Notes and IDs are in a local plaintext SQLite database. Protect journals and backups too. 本機刪除或取消配對無法收回其他平台或服務已收到的內容。 |
+
+Before enabling a room, explain what the bot sends to the model provider and get participants’ consent. Keep media off when unnecessary and monitor API usage. Treat generated replies as untrusted.
+
+在群組啟用前，先告知參與者訊息、相關上下文及選用圖片的處理方式並取得同意。一般對話、圖片理解與語音回覆可能產生 API 費用。請勿用筆記保存機密資料。

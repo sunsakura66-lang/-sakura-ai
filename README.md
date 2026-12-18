@@ -1,4 +1,4 @@
-# 🌸 Sakura AI
+# Sakura AI
 
 **A self-hosted Discord and QQ companion with opt-in, cross-platform notes.**
 
@@ -11,6 +11,21 @@ Try the pairing flow offline with **Python 3.11+**. Run this from the project ro
 ```sh
 python -m sakura --demo
 ```
+
+![Sakura AI local control panel with setup, offline demo and connection status](docs/panel.webp)
+
+## Local control panel
+
+**[Windows x64 installer and checksums](https://github.com/sunsakura66-lang/-sakura-ai/releases) · [Try the field test](docs/field-test.md) · [Report feedback](https://github.com/sunsakura66-lang/-sakura-ai/issues/new/choose)**
+
+On Windows 10 or 11 x64, compare the downloaded installer's SHA-256 with the release checksum before opening it. The installer is unsigned. It installs for the current user and includes Python. Start **Sakura AI** from the Start menu. Keep the console open. The local panel opens in your default browser. Use **EN** for English.
+
+1. Try the offline notes demo. It uses synthetic accounts in memory.
+2. Open Settings. Enter the API key, one or both platform credentials and the user IDs allowed to chat. Save. Use **Check connections** to check text model visibility, Discord bot identity and OneBot login info. No chat or model generation is sent during this check.
+3. Start the bot and send `!help` in a DM. An online indicator measures the adapter connection. Test actual delivery separately.
+4. The power icon stops both the panel and the bot. Closing the tab alone leaves them running. Use Ctrl+C in the console if you lose access.
+
+The installer keeps `.env` and the SQLite data under `%LOCALAPPDATA%\SakuraAI\workspace`, separate from the application. Uninstalling preserves them. For source installs the default workspace is the current directory. Do not share your panel URL. It contains a private session token. The panel never displays stored keys, but the local files are unencrypted.
 
 ## What runs where
 
@@ -35,7 +50,9 @@ python -m pip install .
 cp -n .env.example .env
 ```
 
-Edit `.env` locally. Add an [OpenAI API key](https://platform.openai.com/api-keys), then configure one or both adapters. Use comma-separated numeric IDs without mentions. Each enabled platform requires an explicit user list. Empty room lists enable **DM-only** operation.
+Now run `python -m sakura --panel` for the graphical setup. For a headless host use `python -m sakura --panel --no-browser` on the same machine and keep the printed address private. The server listens only on IPv4 loopback. Process environment variables override the file and are read-only in the panel.
+
+Alternatively, edit `.env` locally. Add an [OpenAI API key](https://platform.openai.com/api-keys), then configure one or both adapters. Use comma-separated numeric IDs without mentions. Each enabled platform requires an explicit user list. Empty room lists enable **DM-only** operation.
 
 ### Discord
 
@@ -70,6 +87,8 @@ The check validates local configuration only. DM `!help` to verify routing witho
 | `!memory` | DM only. Review your own and linked notes. |
 | `!link` then `!link CODE` | DM only. Enter the single-use code on your other platform within five minutes. Both accounts share all existing and future notes. Never share the code with others. |
 | `!unlink` | DM only. Stop sharing, revoke your pending code and clear both DM contexts. Each account keeps its own notes. |
+| `!status` | DM only. Show pairing, your note count and media options. |
+| `!forget 1` | DM only. Delete your first note. Check the new numbering after deletion. |
 | `!forget` | DM only. Delete notes written by the current account and clear both DM contexts. Run on both accounts to remove both sets. |
 
 Set `SAKURA_PERSONA` to customize the character. For images, enable `ENABLE_IMAGES=1` and attach a single JPEG, PNG or WebP up to 4 MiB. Only supported Discord and QQ HTTPS media hosts are accepted. Attachments with unsupported URLs or formats may fail. Use `ENABLE_VOICE=1` for spoken replies. The models and voice are configurable in [.env.example](.env.example).

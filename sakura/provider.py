@@ -16,22 +16,32 @@ HOSTS = {
     "gchat.qpic.cn",
     "c2cpicdw.qpic.cn",
 }
+MEDIA_TYPES = {"image/jpeg", "image/png", "image/webp", "application/octet-stream"}
 LIMIT = 4 * 1024 * 1024
 API = "https://api.openai.com/v1"
 
 
 def check_url(url):
+    if (
+        not isinstance(url, str)
+        or len(url) > 8192
+        or any(not char.isprintable() or char.isspace() for char in url)
+    ):
+        raise ValueError("Invalid image URL")
     u = urlsplit(url)
     if (
         u.scheme != "https"
         or u.netloc.lower() not in HOSTS
         or not u.path
-        or any(c in url for c in "\r\n\t\\")
+        or u.fragment
+        or "\\" in url
     ):
         raise ValueError("Unsupported image host")
 
 
 def image_data(data):
+    if len(data) > LIMIT:
+        raise ValueError("Image too large")
     if data.startswith(b"\x89PNG\r\n\x1a\n"):
         mime = "png"
     elif data.startswith(b"\xff\xd8\xff"):
@@ -51,9 +61,17 @@ class OpenAI:
     async def image(self, url):
         check_url(url)
         async with self.session.get(
-            url, allow_redirects=False, timeout=15, auto_decompress=False
+            url,
+            allow_redirects=False,
+            timeout=15,
+            auto_decompress=False,
+            headers={"Accept-Encoding": "identity"},
         ) as r:
-            if r.status != 200 or (r.content_length or 0) > LIMIT:
+            if (
+                r.status != 200
+                or (r.content_length or 0) > LIMIT
+                or r.content_type not in MEDIA_TYPES
+            ):
                 raise ValueError("Image unavailable")
             buf = bytearray()
             async for chunk in r.content.iter_chunked(65536):
@@ -114,6 +132,8 @@ class OpenAI:
                 },
             )
             audio = data["choices"][0]["message"]["audio"]
+            if len(audio["data"]) > 4 * ((LIMIT + 2) // 3):
+                raise ValueError("Invalid audio length")
             clip = base64.b64decode(audio["data"], validate=True)
             if not 0 < len(clip) <= LIMIT:
                 raise ValueError("Invalid audio length")

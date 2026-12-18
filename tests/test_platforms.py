@@ -1,13 +1,14 @@
 import asyncio
 import unittest
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import aiohttp
 from aiohttp import web
 from aiohttp.test_utils import TestServer
 
-from sakura.config import Settings
+from sakura import discord_bot, onebot
+from sakura.config import Settings, validate_onebot_url
 from sakura.core import Message, Reply, Sakura
 from sakura.discord_bot import DiscordBot, parse_message
 from sakura.memory import Memory
@@ -16,6 +17,22 @@ from sakura.provider import OpenAI, check_url, image_data
 
 
 class ConfigTests(unittest.TestCase):
+    def test_reject_ambiguous_local_urls_and_headers(self):
+        for good in ("ws://[::1]:3001/", "ws://127.0.0.1:65535"):
+            validate_onebot_url(good)
+        for bad in (
+            "ws://127.0.0.1:0/",
+            "ws://127.0.0.1:3001\n/",
+            "ws://127.0.0.1:3001/?",
+            "ws://127.0.0.1:65536",
+        ):
+            with self.assertRaises(ValueError):
+                validate_onebot_url(bad)
+        with self.assertRaises(ValueError):
+            Settings.load(
+                {"OPENAI_API_KEY": "x\r\nbad", "DISCORD_TOKEN": "test", "DISCORD_USER_IDS": "1"}
+            )
+
     def test_restrict_tokens_and_destinations(self):
         env = {"OPENAI_API_KEY": "fake-secret", "ONEBOT_TOKEN": "private", "QQ_USER_IDS": "1"}
         for url in [
@@ -38,6 +55,8 @@ class ConfigTests(unittest.TestCase):
             "https://cdn.discordapp.com.localhost/x",
             "https://127.0.0.1/a",
             "file:///a",
+            "https://cdn.discordapp.com/a#fragment",
+            "https://cdn.discordapp.com/\na",
         ]:
             with self.assertRaises(ValueError):
                 check_url(url)
@@ -70,6 +89,88 @@ class ConfigTests(unittest.TestCase):
 
 
 class TransportTests(unittest.IsolatedAsyncioTestCase):
+    async def test_discord_status_and_failure_reporting(self):
+        states = []
+        engine = SimpleNamespace(cfg=Settings(discord_token="fixture"))
+
+        def report(platform, state):
+            states.append((platform, state))
+
+        async def session(bot, token):
+            await bot.on_ready()
+            await bot.on_disconnect()
+            await bot.on_resumed()
+
+        with patch.object(DiscordBot, "start", session):
+            await discord_bot.run(engine, status=report)
+        self.assertEqual(
+            states,
+            [("discord", s) for s in ["connecting", "online", "offline", "online", "offline"]],
+        )
+        with (
+            patch.object(DiscordBot, "start", side_effect=RuntimeError("login failed")),
+            self.assertRaises(RuntimeError),
+        ):
+            await discord_bot.run(engine, status=report)
+        self.assertEqual(states[-1], ("discord", "error"))
+
+    async def test_onebot_status_headers_and_stop(self):
+        states = []
+        ready = asyncio.Event()
+        headers = []
+
+        async def handler(request):
+            headers.append(request.headers.get("Authorization"))
+            ws = web.WebSocketResponse()
+            await ws.prepare(request)
+            await ws.receive()
+            return ws
+
+        def report(platform, state):
+            states.append((platform, state))
+            if state == "online":
+                ready.set()
+
+        app = web.Application()
+        app.router.add_get("/", handler)
+        async with TestServer(app) as server:
+            url = str(server.make_url("/").with_scheme("ws"))
+            engine = SimpleNamespace(cfg=Settings(onebot_url=url, onebot_token="fixture"))
+            task = asyncio.create_task(onebot.run(engine, status=report))
+            try:
+                await asyncio.wait_for(ready.wait(), 4)
+            finally:
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+        self.assertEqual(states, [("qq", "connecting"), ("qq", "online"), ("qq", "offline")])
+        self.assertEqual(headers, ["Bearer fixture"])
+
+    async def test_media_download_enforces_mime_size_and_no_auth(self):
+        async def chunks(_):
+            yield b"\xff\xd8\xff"
+            yield b"abc"
+
+        session = MagicMock()
+        source = "https://cdn.discordapp.com/photo.jpg"
+        response = session.get.return_value.__aenter__.return_value
+        response.status = 200
+        response.content_length = None
+        response.content_type = "image/jpeg"
+        response.content = SimpleNamespace(iter_chunked=chunks)
+        client = OpenAI(Settings(key="fixture"), session)
+        self.assertTrue((await client.image(source)).startswith("data:image/jpeg;base64,"))
+        self.assertNotIn("Authorization", session.get.call_args.kwargs["headers"])
+        self.assertFalse(session.get.call_args.kwargs["allow_redirects"])
+        with patch("sakura.provider.LIMIT", 5), self.assertRaises(ValueError):
+            await client.image(source)
+        response.content_type = "text/html"
+        with self.assertRaises(ValueError):
+            await client.image(source)
+        response.status = 302
+        response.content_type = "image/jpeg"
+        with self.assertRaises(ValueError):
+            await client.image(source)
+
     async def test_discord_event_to_send(self):
         api = AsyncMock()
         api.ask.return_value = Reply("reply", b"mp3")

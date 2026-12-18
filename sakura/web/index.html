@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sakura AI · 控制面板</title>
+    <link rel="icon" href="/sakura.png" />
+    <link rel="stylesheet" href="/app.css" />
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <svg xmlns="http://www.w3.org/2000/svg" class="defs" aria-hidden="true">
+      <symbol id="flower" viewBox="0 0 32 32">
+        <path d="M16 15 C3 4 16 -3 16 4 C18 -3 29 4 16 15" id="petal" />
+        <use href="#petal" transform="rotate(72 16 16)" />
+        <use href="#petal" transform="rotate(144 16 16)" />
+        <use href="#petal" transform="rotate(216 16 16)" />
+        <use href="#petal" transform="rotate(288 16 16)" />
+      </symbol>
+      <symbol id="grid" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="7" height="7" rx="2" />
+        <rect x="14" y="3" width="7" height="7" rx="2" />
+        <rect x="3" y="14" width="7" height="7" rx="2" />
+        <rect x="14" y="14" width="7" height="7" rx="2" />
+      </symbol>
+      <symbol id="tune" viewBox="0 0 24 24">
+        <path d="M3 7h9m6 0h3M3 17h3m6 0h9" />
+        <circle cx="15" cy="7" r="3" />
+        <circle cx="9" cy="17" r="3" />
+      </symbol>
+      <symbol id="book" viewBox="0 0 24 24">
+        <path d="M12 6Q9 3 2 5v14q7-2 10 1 3-3 10-1V5q-7-2-10 1v14" />
+      </symbol>
+      <symbol id="power" viewBox="0 0 24 24"><path d="M12 3v9M6.5 5.8a9 9 0 1 0 11 0" /></symbol>
+      <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16L20 12Z" /></symbol>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></symbol>
+      <symbol id="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></symbol>
+      <symbol id="api" viewBox="0 0 24 24">
+        <path
+          d="m11 2 2.9 7.1L21 12l-7.1 2.9L11 22l-2.9-7.1L1 12l7.1-2.9L11 2Z M20 1v5m-2.5-2.5h5"
+        />
+      </symbol>
+      <symbol id="discord" viewBox="0 0 24 24">
+        <path d="M5 5q7-3 14 0c2 3 4 10 3 12l-4 3-3-3H9l-3 3-4-3C1 15 3 8 5 5Z" />
+        <path d="M6 11h4M8 9v4m7-1h.2M18 10h.2" />
+      </symbol>
+      <symbol id="qq" viewBox="0 0 24 24">
+        <path
+          d="M20.9 11c0 5.2-4.6 8.4-10 8.4l-6.6 2 1.1-4.7C.1 11.9 3.1 3.2 12 3.2c5 0 8.9 3.5 8.9 7.8Z"
+        />
+        <path d="M8 11h.1m3.9 0h.1m3.9 0h.1" />
+      </symbol>
+      <symbol id="shield" viewBox="0 0 24 24">
+        <path d="M12 2 3.5 5.5V12c0 4 4.5 8 8.5 10 4-2 8.5-6 8.5-10V5.5Z M8.5 12l2.5 2.5 4.5-5" />
+      </symbol>
+      <symbol id="pulse" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5" /></symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19" /></symbol>
+    </svg>
+    <header>
+      <div class="wrap bar">
+        <div class="brand">
+          <svg class="mark"><use href="#flower" /></svg>Sakura <span>AI</span>
+        </div>
+        <nav>
+          <button data-tab="home" aria-current="page">
+            <svg><use href="#grid" /></svg><span data-en="Overview">總覽</span>
+          </button>
+          <button data-tab="config">
+            <svg><use href="#tune" /></svg><span data-en="Settings">設定</span>
+          </button>
+          <button data-tab="guide">
+            <svg><use href="#book" /></svg><span data-en="Guide">使用指南</span>
+          </button>
+        </nav>
+        <div class="actions">
+          <button id="language">EN</button
+          ><button id="exit" title="結束程式 · Quit" aria-label="結束程式 · Quit">
+            <svg><use href="#power" /></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <div id="alert" role="alert" hidden></div>
+      <section id="home">
+        <article class="hero">
+          <div class="art" aria-hidden="true">
+            <div class="ring"></div>
+            <div class="ring b"></div>
+            <img src="/sakura.png" alt="" />
+            <i></i><i></i><i></i><i></i><i></i><i></i> <span>✦</span><span>✦</span><span>✦</span>
+          </div>
+          <div class="heroCopy">
+            <div class="badge" id="badge">Sakura AI</div>
+            <h1 id="title">Sakura AI</h1>
+            <p id="summary"></p>
+            <div class="buttons">
+              <button id="primary" class="primary" disabled>
+                <span>…</span><svg><use href="#arrow" /></svg>
+              </button>
+              <button id="demo" class="light">
+                <svg><use href="#play" /></svg><span data-en="Try offline">離線體驗</span>
+              </button>
+            </div>
+          </div>
+        </article>
+        <div class="sectionHead">
+          <h2 data-en="Connections">服務連線</h2>
+          <button id="verify" class="link" disabled>
+            <svg><use href="#pulse" /></svg><span data-en="Check connections">檢查連線</span>
+          </button>
+        </div>
+        <div id="cards"></div>
+        <div id="checks" role="status" hidden></div>
+        <div class="metrics">
+          <div>
+            <small data-en="Bot uptime">本次運行時間</small><strong id="uptime">00:00:00</strong>
+          </div>
+          <div>
+            <small data-en="Discord requests">Discord 模型請求</small><strong id="dc">0</strong>
+          </div>
+          <div><small data-en="QQ requests">QQ 模型請求</small><strong id="qc">0</strong></div>
+          <div><small data-en="Media features">媒體功能</small><span id="media"></span></div>
+        </div>
+      </section>
+      <section id="config" hidden>
+        <div class="pageTitle">
+          <h1 data-en="Settings">設定</h1>
+          <p data-en="Set up OpenAI and at least one chat platform. Stop Sakura before editing.">
+            請設定 OpenAI 和至少一個聊天平台。修改前請先停止機器人。
+          </p>
+        </div>
+        <div id="lock" hidden></div>
+        <form autocomplete="off">
+          <div class="sheet" id="fields"></div>
+          <div class="savebar">
+            <p data-en="Saved to a local, unencrypted .env file. Protect this folder.">
+              設定儲存在本機未加密的 .env 檔案，請妥善保護。
+            </p>
+            <button type="button" id="discard" class="light" data-en="Discard">還原</button>
+            <button type="submit" id="save" class="primary" data-en="Save settings">
+              儲存設定
+            </button>
+          </div>
+        </form>
+      </section>
+      <section id="guide" hidden>
+        <div class="pageTitle">
+          <h1 data-en="Quick guide">使用指南</h1>
+          <p data-en="Start with a direct message. You choose which notes to share.">
+            從一則私訊開始，自己決定要共用哪些筆記。
+          </p>
+        </div>
+        <div class="sheet guide">
+          <h2 data-en="Connect a platform">連接聊天平台</h2>
+          <p
+            data-en="Add an OpenAI API key in Settings. API usage is billed separately. Choose one or both platforms. Only users on the allowlist can chat."
+          >
+            在設定填入 OpenAI API 金鑰。API
+            用量另計費。平台可選一個或兩個，聊天權限只開放給清單內的使用者。
+          </p>
+          <p>
+            <b>Discord</b> ·
+            <span
+              data-en="Enable Message Content Intent in the Discord Developer Portal and invite your bot. Grant View Channel, Send Messages and Attach Files for voice. Enable Developer Mode to copy user and channel IDs."
+              >在 Discord 開發者平台開啟 Message Content Intent
+              並邀請機器人。允許檢視頻道、傳送訊息，語音另需附加檔案權限。在開發者模式下可複製使用者與頻道
+              ID。</span
+            >
+          </p>
+          <p>
+            <b>QQ</b> ·
+            <span
+              data-en="Run a trusted local OneBot 11 WebSocket server in array mode. Use the root path with a token on 127.0.0.1. Only friend DMs and allowed groups are supported."
+              >啟動可信任的本機 OneBot 11 正向 WebSocket 服務，設定陣列格式、權杖和 127.0.0.1
+              根路徑。僅限好友私訊與指定群組。</span
+            >
+          </p>
+          <h2 data-en="Try these messages">試試這些指令</h2>
+          <div id="commands"></div>
+          <h2 data-en="Privacy &amp; shutdown">隱私與關閉方式</h2>
+          <p
+            data-en="Regular questions, recent context, relevant notes and enabled images go to OpenAI. Notes are plaintext in SQLite. Linked notes are private to DMs. Anyone with a valid code and access on the other platform can read all your notes. Never share pairing codes."
+          >
+            一般訊息、最近對話、適用筆記和啟用的圖片會傳送到 OpenAI。筆記以明文存在
+            SQLite。配對後，雙方私訊可共用所有筆記。請勿分享配對碼。
+          </p>
+          <p
+            data-en="Closing the browser tab leaves the bot running. Use the top-right power button to exit, or press Ctrl+C in the console."
+          >
+            關閉網頁分頁後機器人仍會運行。要結束整個程式，請按右上角電源鍵，或在主控台按 Ctrl+C。
+          </p>
+        </div>
+      </section>
+      <footer>
+        <span
+          ><svg><use href="#shield" /></svg
+          ><span data-en="Local control panel">本機控制面板</span></span
+        ><span>Sakura AI &nbsp;·&nbsp; v0.2.0</span>
+      </footer>
+    </main>
+    <dialog id="preview">
+      <div class="dialoghead">
+        <h2 data-en="Try shared notes">體驗共用筆記</h2>
+        <button id="dismiss" aria-label="關閉 · Close">
+          <svg><use href="#close" /></svg>
+        </button>
+      </div>
+      <p data-en="A local simulation using the real notes engine. No network or API charges.">
+        使用實際記憶模組在本機模擬，不連外、不產生費用。
+      </p>
+      <div id="timeline"></div>
+      <button id="done" class="primary" data-en="Done">完成</button>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

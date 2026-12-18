@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+import contextlib
 import logging
 import os
 
@@ -41,7 +42,7 @@ async def demo():
         db.close()
 
 
-async def serve(cfg):
+async def serve(cfg, status=None, on_request=None):
     import aiohttp
 
     from . import discord_bot, onebot
@@ -52,12 +53,12 @@ async def serve(cfg):
         async with aiohttp.ClientSession(
             timeout=aiohttp.ClientTimeout(total=60), cookie_jar=aiohttp.DummyCookieJar()
         ) as session:
-            engine = Sakura(cfg, db, OpenAI(cfg, session))
+            engine = Sakura(cfg, db, OpenAI(cfg, session), on_request=on_request)
             async with asyncio.TaskGroup() as group:
                 if cfg.discord_token:
-                    group.create_task(discord_bot.run(engine))
+                    group.create_task(discord_bot.run(engine, status=status))
                 if cfg.onebot_url:
-                    group.create_task(onebot.run(engine))
+                    group.create_task(onebot.run(engine, status=status))
     finally:
         db.close()
 
@@ -67,7 +68,20 @@ def main():
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--demo", action="store_true", help="offline memory demo")
     group.add_argument("--check", action="store_true", help="validate local configuration only")
+    group.add_argument("--panel", action="store_true", help="open the local control panel")
+    parser.add_argument("--no-browser", action="store_true", help="print the private panel URL")
     args = parser.parse_args()
+    if args.no_browser and not args.panel:
+        parser.error("--no-browser requires --panel")
+    if args.panel:
+        from .panel import launch
+
+        if os.name == "posix":
+            os.umask(0o077)
+        logging.getLogger("discord").setLevel(logging.CRITICAL)
+        with contextlib.suppress(KeyboardInterrupt):
+            asyncio.run(launch(args.no_browser))
+        return
     if args.demo:
         asyncio.run(demo())
         return
