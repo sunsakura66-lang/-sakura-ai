@@ -6,6 +6,12 @@
 
 Tell Sakura in a Discord DM that you like matcha. Pair your own QQ account by private message and ask for a drink suggestion there. Your notes follow you. The group chat never receives those notes from Sakura's memory store.
 
+**48-second demo** · [Download 1080p](https://github.com/sunsakura66-lang/-sakura-ai/raw/refs/heads/main/docs/Sakura_AI_Demo_1080p.mp4) · [Download 720p](https://github.com/sunsakura66-lang/-sakura-ai/raw/refs/heads/main/docs/Sakura_AI_Demo_720p.mp4) · Traditional Chinese with optional English subtitles
+
+[![Sakura saves a matcha preference on Discord and retrieves it in a paired QQ chat](docs/demo-preview.webp)](https://github.com/sunsakura66-lang/-sakura-ai/raw/refs/heads/main/docs/Sakura_AI_Demo_1080p.mp4)
+
+The video shows the local panel and an offline simulation of the Discord and QQ chats. It covers pairing, group privacy, and how to turn on image input and voice replies.
+
 Try the pairing flow offline with **Python 3.11+**. Run this from the project root. No credentials, installed packages or network access needed.
 
 ```sh

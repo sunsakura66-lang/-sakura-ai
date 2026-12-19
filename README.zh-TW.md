@@ -4,6 +4,12 @@
 
 Sakura 是可以自己架設的 Discord 與 QQ 聊天助理。你可以在 Discord 私訊告訴她「我喜歡抹茶」，配對自己的 QQ 後，從 QQ 私訊查到同一筆偏好。群組對話只使用該使用者在該房間的短期紀錄。
 
+**48 秒功能展示** · [下載 1080p](https://github.com/sunsakura66-lang/-sakura-ai/raw/refs/heads/main/docs/Sakura_AI_Demo_1080p.mp4) · [下載 720p](https://github.com/sunsakura66-lang/-sakura-ai/raw/refs/heads/main/docs/Sakura_AI_Demo_720p.mp4) · 繁體中文，附可選英文字幕
+
+[![Sakura 在 Discord 記下「我喜歡抹茶」，配對後在 QQ 私訊讀取同一筆喜好](docs/demo-preview.webp)](https://github.com/sunsakura66-lang/-sakura-ai/raw/refs/heads/main/docs/Sakura_AI_Demo_1080p.mp4)
+
+影片實際操作本機控制面板，以離線模擬示範 Discord 和 QQ 的私訊配對與群組隱私，也展示如何開啟圖片理解和語音回覆。
+
 ![Sakura AI 本機控制面板](docs/panel.webp)
 
 ## Windows 快速安裝
